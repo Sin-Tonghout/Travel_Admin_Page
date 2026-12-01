@@ -35,6 +35,10 @@ export interface BookingRecord extends Booking {
   adults: number;
   children: number;
   notes: string;
+    /** Coupon applied to this booking, if any. `total` is already net of the discount. */
+  couponCode?: string;
+  /** Amount the coupon took off. Missing or 0 when there is no coupon. */
+  discount?: number;
   /** ISO timestamp. */
   createdAt: string;
   history: BookingEvent[];
@@ -51,6 +55,7 @@ export interface BookingInput {
   adults: number;
   children: number;
   notes: string;
+    couponCode?: string;
 }
 
 export interface BookingFilters {

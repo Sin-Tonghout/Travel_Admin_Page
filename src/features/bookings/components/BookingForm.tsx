@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format, parseISO, startOfDay } from "date-fns";
 import { Mail, Phone } from "lucide-react";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { z } from "zod";
@@ -12,9 +13,12 @@ import { Input } from "@/components/ui/input/Input";
 import { Select } from "@/components/ui/select/Select";
 import { Textarea } from "@/components/ui/textarea/Textarea";
 import { PriceBreakdown } from "@/features/bookings/components/PriceBreakdown";
-import { calculatePrice } from "@/features/bookings/lib/pricing";
+import { applyDiscount, calculatePrice } from "@/features/bookings/lib/pricing";
+import { CouponField } from "@/features/promotions/components/CouponField";
+import { calcDiscount, couponAppliesTo } from "@/features/promotions/lib/coupons";
 import { tours } from "@/mocks/tours";
 import type { BookingInput, BookingRecord } from "@/types/booking";
+import type { AppliedCoupon } from "@/types/promotion";
 
 const schema = z.object({
   customerName: z.string().min(2, "Enter the customer's name"),
@@ -64,13 +68,20 @@ export function BookingForm({ mode, initial, onSubmit, isSubmitting, cancelTo }:
     },
   });
 
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+
   const [tourId, adultsRaw, childrenRaw] = watch(["tourId", "adults", "children"]);
   const tour = tours.find((t) => t.id === tourId);
   const adults = Number(adultsRaw) || 0;
   const children = Number(childrenRaw) || 0;
   const travelers = adults + children;
   const overCapacity = tour !== undefined && travelers > tour.capacity;
-  const summary = tour ? calculatePrice(tour, adults, children) : { lines: [], total: 0 };
+  const baseSummary = tour ? calculatePrice(tour, adults, children) : { lines: [], total: 0 };
+
+  // The coupon is re-checked against the order as it changes. The server makes the final decision on submit.
+  const couponProblem = coupon && baseSummary.total > 0 ? couponAppliesTo(coupon, tourId, baseSummary.total) : null;
+  const discount = coupon && !couponProblem && baseSummary.total > 0 ? calcDiscount(coupon, baseSummary.total) : 0;
+  const summary = coupon && discount > 0 ? applyDiscount(baseSummary, { code: coupon.code, amount: discount }) : baseSummary;
 
   const today = startOfDay(new Date());
   // When editing a booking whose date has already passed, don't grey out the calendar.
@@ -81,7 +92,7 @@ export function BookingForm({ mode, initial, onSubmit, isSubmitting, cancelTo }:
     .map((t) => ({ value: t.id, label: `${t.name} · ${t.destination} ($${t.price})` }));
 
   const submit = handleSubmit((values) => {
-    if (overCapacity) return;
+    if (overCapacity || couponProblem) return;
     onSubmit({
       customerName: values.customerName.trim(),
       customerEmail: values.customerEmail.trim(),
@@ -91,6 +102,7 @@ export function BookingForm({ mode, initial, onSubmit, isSubmitting, cancelTo }:
       adults: Number(values.adults),
       children: Number(values.children),
       notes: (values.notes ?? "").trim(),
+      couponCode: coupon?.code,
     });
   });
 
@@ -231,12 +243,21 @@ export function BookingForm({ mode, initial, onSubmit, isSubmitting, cancelTo }:
             ) : (
               <p className="text-sm text-foreground-muted">No tour selected yet.</p>
             )}
+            <CouponField
+              initialCode={initial?.couponCode}
+              bookingId={initial?.id}
+              applied={coupon}
+              problem={couponProblem}
+              tourId={tourId}
+              subtotal={baseSummary.total}
+              onChange={setCoupon}
+            />
             <PriceBreakdown summary={summary} />
           </CardContent>
         </Card>
 
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={isSubmitting} disabled={overCapacity}>
+          <Button type="submit" loading={isSubmitting} disabled={overCapacity || !!couponProblem}>
             {mode === "create" ? "Create booking" : "Save changes"}
           </Button>
           <Button asChild variant="ghost">

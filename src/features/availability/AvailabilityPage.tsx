@@ -32,7 +32,8 @@ export function AvailabilityPage() {
   const save = useSetDayAvailability(tour?.id ?? "");
   const reset = useClearDayAvailability(tour?.id ?? "");
 
-  const days = month.data;
+  // Ignore the previous month's data while the new month loads.
+  const days = month.data?.[0]?.date.startsWith(params.month) ? month.data : undefined;
   const selectedDay = days?.find((d) => d.date === params.date);
 
   const seats = days?.reduce((sum, d) => sum + (d.blocked ? 0 : d.capacity), 0) ?? 0;

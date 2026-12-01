@@ -23,6 +23,23 @@ export function PriceBreakdown({ summary }: { summary: PriceSummary }) {
           </div>
         ))}
       </dl>
+
+      {summary.discount && (
+        <>
+          <Divider className="my-3" />
+          <dl className="space-y-2 text-sm">
+            <div className="flex items-start justify-between gap-3">
+              <dt className="text-foreground-muted">Subtotal</dt>
+              <dd className="font-semibold tabular-nums">{formatCurrency(summary.total + summary.discount.amount)}</dd>
+            </div>
+            <div className="flex items-start justify-between gap-3">
+              <dt className="text-foreground-muted">Coupon {summary.discount.code}</dt>
+              <dd className="font-semibold tabular-nums">− {formatCurrency(summary.discount.amount)}</dd>
+            </div>
+          </dl>
+        </>
+      )}
+
       <Divider className="my-3" />
       <div className="flex items-center justify-between">
         <span className="text-sm font-semibold">Total</span>

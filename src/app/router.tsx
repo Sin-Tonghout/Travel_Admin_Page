@@ -22,7 +22,7 @@ const lazyRoute = (module: AppModule, load: () => Promise<ComponentType>) => asy
 };
 
 // Modules that have real pages. The rest still show placeholders.
-const builtModules = ["dashboard", "bookings", "tours", "destinations", "customers", "payments", "availability"];
+const builtModules = ["dashboard", "bookings", "tours", "destinations", "customers", "payments", "availability", "reviews", "promotions"];
 
 export const router = createBrowserRouter([
   { path: "/", element: <Navigate to="/admin/dashboard" replace /> },
@@ -180,6 +180,48 @@ export const router = createBrowserRouter([
           async () => (await import("@/features/availability/AvailabilityPage")).AvailabilityPage,
         ),
       },
+            {
+        path: "reviews",
+        lazy: lazyRoute(
+          "reviews",
+          async () => (await import("@/features/reviews/ReviewsPage")).ReviewsPage,
+        ),
+      },
+      {
+        path: "reviews/:id",
+        lazy: lazyRoute(
+          "reviews",
+          async () => (await import("@/features/reviews/ReviewDetailPage")).ReviewDetailPage,
+        ),
+      },
+            {
+        path: "promotions",
+        lazy: lazyRoute(
+          "promotions",
+          async () => (await import("@/features/promotions/PromotionsPage")).PromotionsPage,
+        ),
+      },
+      {
+        path: "promotions/new",
+        lazy: lazyRoute(
+          "promotions",
+          async () => (await import("@/features/promotions/NewCouponPage")).NewCouponPage,
+        ),
+      },
+      {
+        path: "promotions/:id",
+        lazy: lazyRoute(
+          "promotions",
+          async () => (await import("@/features/promotions/CouponDetailPage")).CouponDetailPage,
+        ),
+      },
+      {
+        path: "promotions/:id/edit",
+        lazy: lazyRoute(
+          "promotions",
+          async () => (await import("@/features/promotions/EditCouponPage")).EditCouponPage,
+        ),
+      },
       ...allNavItems
         .filter((item) => !builtModules.includes(item.module))
         .map((item) => ({
@@ -207,5 +249,6 @@ export const router = createBrowserRouter([
       };
     },
   },
+  
   { path: "*", element: <NotFoundPage /> },
 ]);

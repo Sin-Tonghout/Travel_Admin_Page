@@ -1,4 +1,4 @@
-import { addMonths, format, getDay, parseISO, subMonths } from "date-fns";
+import { addMonths, format, getDay, getDaysInMonth, parseISO, subMonths } from "date-fns";
 import { Ban, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,9 @@ export function AvailabilityCalendar({ month, days, loading, selected, onSelect,
   const first = parseISO(`${month}-01`);
   const leading = (getDay(first) + 6) % 7; // Monday first
   const today = todayKey();
-  const dayCount = days?.length ?? new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const dayCount = getDaysInMonth(first);
+  // While a new month loads, `days` can still hold the previous month. Ignore it until it matches.
+  const data = days?.[0]?.date.startsWith(month) ? days : undefined;
 
   return (
     <section aria-label="Availability calendar" className="rounded-xl border border-border bg-surface p-4">
@@ -70,7 +72,7 @@ export function AvailabilityCalendar({ month, days, loading, selected, onSelect,
         ))}
         {Array.from({ length: dayCount }, (_, i) => {
           const date = `${month}-${String(i + 1).padStart(2, "0")}`;
-          const day = days?.[i];
+          const day = data?.[i];
           const info = day ? describe(day) : null;
           const isSelected = selected === date;
           const pct = day ? Math.min(100, Math.round((day.booked / day.capacity) * 100)) : 0;

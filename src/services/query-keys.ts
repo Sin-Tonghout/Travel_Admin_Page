@@ -32,4 +32,19 @@ export const queryKeys = {
     tours: ["availability", "tours"] as const,
     month: (tourId: string, month: string) => ["availability", "month", tourId, month] as const,
   },
+    reviews: {
+    all: ["reviews"] as const,
+    list: (filters: string) => ["reviews", "list", filters] as const,
+    detail: (id: string) => ["reviews", "detail", id] as const,
+    summary: (tourId: string) => ["reviews", "summary", tourId] as const,
+    tour: (tourId: string) => ["reviews", "tour", tourId] as const,
+    tours: ["reviews", "tours"] as const,
+  },
+    promotions: {
+    all: ["promotions"] as const,
+    list: (filters: string) => ["promotions", "list", filters] as const,
+    detail: (id: string) => ["promotions", "detail", id] as const,
+    summary: ["promotions", "summary"] as const,
+    tours: ["promotions", "tours"] as const,
+  },
 };

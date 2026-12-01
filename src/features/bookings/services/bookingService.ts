@@ -8,6 +8,7 @@ import type { BookingEvent, BookingFilters, BookingInput, BookingRecord, Booking
 import type { Tour } from "@/types/tour";
 import type { PaymentStatus } from "@/types/payment";
 import { getOverride } from "@/features/availability/lib/overrides";
+import { calcDiscount, couponBlocker, findCoupon } from "@/features/promotions/lib/coupons";
 
 // In-memory "database". It resets when the page reloads. Phase 10 replaces these functions with API calls.
 let store: BookingRecord[] = buildSeed();
@@ -79,7 +80,10 @@ function dateBlocker(tour: Tour, date: string, travelers: number, excludeId?: st
   return null;
 }
 
-function validateInput(input: BookingInput, existing?: BookingRecord): { tour: Tour; total: number } {
+function validateInput(
+  input: BookingInput,
+  existing?: BookingRecord,
+): { tour: Tour; total: number; discount: number; couponCode?: string } {
   const tour = tours.find((t) => t.id === input.tourId && (t.published || existing?.tourId === t.id));
   if (!tour) throw new ApiError(422, "Choose a published tour.");
   if (input.adults < 1) throw new ApiError(422, "At least one adult is required.");
@@ -101,7 +105,26 @@ function validateInput(input: BookingInput, existing?: BookingRecord): { tour: T
     const blocker = dateBlocker(tour, input.travelDate, travelers, existing?.id);
     if (blocker) throw new ApiError(409, blocker);
   }
-  return { tour, total: calculatePrice(tour, input.adults, input.children).total };
+
+  const subtotal = calculatePrice(tour, input.adults, input.children).total;
+  const couponCode = input.couponCode?.trim().toUpperCase() || undefined;
+  let discount = 0;
+  if (couponCode) {
+    const coupon = findCoupon(couponCode);
+    const usedCount = store.filter(
+      (b) => b.couponCode === couponCode && b.status !== "cancelled" && b.id !== existing?.id,
+    ).length;
+    const couponIssue = couponBlocker(coupon, {
+      tourId: tour.id,
+      subtotal,
+      today: today(),
+      usedCount,
+      honorExisting: existing?.couponCode === couponCode, // a booking keeps the coupon it already used
+    });
+    if (couponIssue) throw new ApiError(422, couponIssue);
+    discount = calcDiscount(coupon!, subtotal);
+  }
+  return { tour, total: subtotal - discount, discount, couponCode };
 }
 
 export async function listBookings(filters: BookingFilters = {}): Promise<BookingRecord[]> {
@@ -122,7 +145,7 @@ export async function getBooking(id: string): Promise<BookingRecord> {
 
 export async function createBooking(input: BookingInput, actor: string): Promise<BookingRecord> {
   await delay();
-  const { tour, total } = validateInput(input);
+  const { tour, total, discount, couponCode } = validateInput(input);
   const nextNumber = Math.max(...store.map((b) => Number(b.id.replace("BK-", "")))) + 1;
 
   const record: BookingRecord = {
@@ -137,11 +160,15 @@ export async function createBooking(input: BookingInput, actor: string): Promise
     adults: input.adults,
     children: input.children,
     total,
+    couponCode,
+    discount,
     status: "pending",
     payment: "pending",
     notes: input.notes,
     createdAt: new Date().toISOString(),
-    history: [makeEvent("created", "Booking created", actor)],
+    history: [
+      makeEvent("created", "Booking created", actor, couponCode ? `Coupon ${couponCode} (−$${discount})` : undefined),
+    ],
   };
   store = [record, ...store];
   return clone(record);
@@ -153,7 +180,7 @@ export async function updateBooking(id: string, input: BookingInput, actor: stri
   if (existing.status !== "pending" && existing.status !== "confirmed") {
     throw new ApiError(409, `A ${existing.status} booking can't be edited.`);
   }
-  const { tour, total } = validateInput(input, existing);
+  const { tour, total, discount, couponCode } = validateInput(input, existing);
 
   const changes: string[] = [];
   if (existing.tourId !== tour.id) changes.push(`tour → ${tour.name}`);
@@ -169,6 +196,9 @@ export async function updateBooking(id: string, input: BookingInput, actor: stri
     changes.push("customer details");
   }
   if (existing.notes !== input.notes) changes.push("notes");
+  if ((existing.couponCode ?? "") !== (couponCode ?? "")) {
+    changes.push(couponCode ? `coupon → ${couponCode}` : "coupon removed");
+  }
   if (existing.total !== total) changes.push(`total → $${total}`);
 
   Object.assign(existing, {
@@ -182,6 +212,8 @@ export async function updateBooking(id: string, input: BookingInput, actor: stri
     adults: input.adults,
     children: input.children,
     total,
+    couponCode,
+    discount,
     notes: input.notes,
   });
   if (changes.length > 0) {
