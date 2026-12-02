@@ -104,7 +104,8 @@ function toRecord(b: BookingRecord): PaymentRecord {
 }
 
 const all = () => snapshotBookings().map(toRecord);
-
+/** Used by the Reports module (mock only): every payment, without the simulated delay. */
+export const snapshotPayments = (): PaymentRecord[] => all();
 function findOrThrow(id: string): PaymentRecord {
   const payment = all().find((p) => p.id === id);
   if (!payment) throw new ApiError(404, `Payment ${id} was not found.`);

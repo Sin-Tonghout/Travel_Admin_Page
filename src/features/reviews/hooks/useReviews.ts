@@ -13,9 +13,10 @@ import {
 import { ApiError } from "@/services/api-error";
 import { queryKeys } from "@/services/query-keys";
 import type { ReviewFilters } from "@/types/review";
+import { useCurrentUser } from "@/hooks/useAuth";
 
 // TODO: replace with the signed-in user's name (use whatever your booking mutations pass as the actor).
-const ACTOR = "Admin";
+// const ACTOR = "Admin";
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong.");
 
@@ -58,9 +59,10 @@ function useInvalidate() {
 
 export function useModerateReview() {
   const invalidate = useInvalidate();
+  const user = useCurrentUser();
   return useMutation({
     mutationFn: (v: { id: string; action: "approve" | "hide"; reason?: string }) =>
-      moderateReview(v.id, v.action, ACTOR, v.reason),
+      moderateReview(v.id, v.action, user.name, v.reason),
     onSuccess: (r) => {
       invalidate();
       toast.success(r.status === "approved" ? "Review approved" : "Review hidden");
@@ -71,8 +73,9 @@ export function useModerateReview() {
 
 export function useSaveReply(id: string) {
   const invalidate = useInvalidate();
+  const user = useCurrentUser();
   return useMutation({
-    mutationFn: (text: string) => saveReply(id, text, ACTOR),
+    mutationFn: (text: string) => saveReply(id, text, user.name),
     onSuccess: () => {
       invalidate();
       toast.success("Reply saved");

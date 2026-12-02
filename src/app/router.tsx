@@ -22,7 +22,19 @@ const lazyRoute = (module: AppModule, load: () => Promise<ComponentType>) => asy
 };
 
 // Modules that have real pages. The rest still show placeholders.
-const builtModules = ["dashboard", "bookings", "tours", "destinations", "customers", "payments", "availability", "reviews", "promotions"];
+const builtModules = [
+  "dashboard",
+  "bookings",
+  "tours",
+  "destinations",
+  "customers",
+  "payments",
+  "availability",
+  "reviews",
+  "promotions",
+  "reports",
+  "staff",
+];
 
 export const router = createBrowserRouter([
   { path: "/", element: <Navigate to="/admin/dashboard" replace /> },
@@ -135,7 +147,8 @@ export const router = createBrowserRouter([
         path: "destinations/:id/edit",
         lazy: lazyRoute(
           "destinations",
-          async () => (await import("@/features/destinations/EditDestinationPage")).default,
+          async () =>
+            (await import("@/features/destinations/EditDestinationPage")).default,
         ),
       },
       {
@@ -149,38 +162,42 @@ export const router = createBrowserRouter([
         path: "customers/:id",
         lazy: lazyRoute(
           "customers",
-          async () => (await import("@/features/customers/CustomerDetailPage")).CustomerDetailPage,
+          async () =>
+            (await import("@/features/customers/CustomerDetailPage")).CustomerDetailPage,
         ),
       },
-            {
+      {
         path: "payments",
         lazy: lazyRoute(
           "payments",
           async () => (await import("@/features/payments/PaymentsPage")).PaymentsPage,
         ),
       },
-            {
+      {
         path: "payments/:id",
         lazy: lazyRoute(
           "payments",
-          async () => (await import("@/features/payments/PaymentDetailPage")).PaymentDetailPage,
+          async () =>
+            (await import("@/features/payments/PaymentDetailPage")).PaymentDetailPage,
         ),
       },
       {
         path: "payments/:id/invoice",
         lazy: lazyRoute(
           "payments",
-          async () => (await import("@/features/payments/PaymentInvoicePage")).PaymentInvoicePage,
+          async () =>
+            (await import("@/features/payments/PaymentInvoicePage")).PaymentInvoicePage,
         ),
       },
-            {
+      {
         path: "availability",
         lazy: lazyRoute(
           "availability",
-          async () => (await import("@/features/availability/AvailabilityPage")).AvailabilityPage,
+          async () =>
+            (await import("@/features/availability/AvailabilityPage")).AvailabilityPage,
         ),
       },
-            {
+      {
         path: "reviews",
         lazy: lazyRoute(
           "reviews",
@@ -191,14 +208,16 @@ export const router = createBrowserRouter([
         path: "reviews/:id",
         lazy: lazyRoute(
           "reviews",
-          async () => (await import("@/features/reviews/ReviewDetailPage")).ReviewDetailPage,
+          async () =>
+            (await import("@/features/reviews/ReviewDetailPage")).ReviewDetailPage,
         ),
       },
-            {
+      {
         path: "promotions",
         lazy: lazyRoute(
           "promotions",
-          async () => (await import("@/features/promotions/PromotionsPage")).PromotionsPage,
+          async () =>
+            (await import("@/features/promotions/PromotionsPage")).PromotionsPage,
         ),
       },
       {
@@ -212,14 +231,51 @@ export const router = createBrowserRouter([
         path: "promotions/:id",
         lazy: lazyRoute(
           "promotions",
-          async () => (await import("@/features/promotions/CouponDetailPage")).CouponDetailPage,
+          async () =>
+            (await import("@/features/promotions/CouponDetailPage")).CouponDetailPage,
         ),
       },
       {
         path: "promotions/:id/edit",
         lazy: lazyRoute(
           "promotions",
-          async () => (await import("@/features/promotions/EditCouponPage")).EditCouponPage,
+          async () =>
+            (await import("@/features/promotions/EditCouponPage")).EditCouponPage,
+        ),
+      },
+      {
+        path: "reports",
+        lazy: lazyRoute(
+          "reports",
+          async () => (await import("@/features/reports/ReportsPage")).ReportsPage,
+        ),
+      },
+            {
+        path: "staff",
+        lazy: lazyRoute(
+          "staff",
+          async () => (await import("@/features/staff/StaffPage")).StaffPage,
+        ),
+      },
+      {
+        path: "staff/new",
+        lazy: lazyRoute(
+          "staff",
+          async () => (await import("@/features/staff/NewStaffPage")).NewStaffPage,
+        ),
+      },
+      {
+        path: "staff/roles",
+        lazy: lazyRoute(
+          "staff",
+          async () => (await import("@/features/staff/RolesPage")).RolesPage,
+        ),
+      },
+      {
+        path: "staff/:id/edit",
+        lazy: lazyRoute(
+          "staff",
+          async () => (await import("@/features/staff/EditStaffPage")).EditStaffPage,
         ),
       },
       ...allNavItems
@@ -249,6 +305,6 @@ export const router = createBrowserRouter([
       };
     },
   },
-  
+
   { path: "*", element: <NotFoundPage /> },
 ]);

@@ -2,7 +2,9 @@ import { createContext, useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Role, User } from "@/types/auth";
 
-const STORAGE_KEY = "travel-admin-role";
+const STORAGE_KEY = "travel-admin-user";
+// Sessions started before staff accounts existed stored only a role.
+const LEGACY_ROLE_KEY = "travel-admin-role";
 
 const demoUsers: Record<Role, User> = {
   super_admin: { id: "u1", name: "Alex Morgan", email: "alex@travel.test", role: "super_admin" },
@@ -13,39 +15,62 @@ const demoUsers: Record<Role, User> = {
 
 interface AuthContextValue {
   user: User | null;
-  login: (role: Role) => void;
+  /** Pass the signed-in user, or just a role to sign in as that demo account. */
+  login: (next: Role | User) => void;
   logout: () => void;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
-function readStoredRole(): Role | null {
+function readStoredUser(): User | null {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY) as Role | null;
-    return stored && stored in demoUsers ? stored : null;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const stored = JSON.parse(raw) as Partial<User> | null;
+      if (
+        stored &&
+        typeof stored.id === "string" &&
+        typeof stored.name === "string" &&
+        typeof stored.email === "string" &&
+        typeof stored.role === "string" &&
+        stored.role in demoUsers
+      ) {
+        return stored as User;
+      }
+    }
+    const legacy = localStorage.getItem(LEGACY_ROLE_KEY) as Role | null;
+    return legacy && legacy in demoUsers ? demoUsers[legacy] : null;
   } catch {
     return null;
   }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Signed out until someone logs in. The role is remembered across reloads.
-  const [role, setRole] = useState<Role | null>(() => readStoredRole());
+  // Signed out until someone logs in. The user is remembered across reloads.
+  const [user, setUser] = useState<User | null>(() => readStoredUser());
 
-  const login = useCallback((next: Role) => {
-    localStorage.setItem(STORAGE_KEY, next);
-    setRole(next);
+  const login = useCallback((next: Role | User) => {
+    const signedIn = typeof next === "string" ? demoUsers[next] : next;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(signedIn));
+      localStorage.removeItem(LEGACY_ROLE_KEY);
+    } catch {
+      // Storage unavailable: the session lasts until the tab closes.
+    }
+    setUser(signedIn);
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
-    setRole(null);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(LEGACY_ROLE_KEY);
+    } catch {
+      // Nothing to clear.
+    }
+    setUser(null);
   }, []);
 
-  const value = useMemo(
-    () => ({ user: role ? demoUsers[role] : null, login, logout }),
-    [role, login, logout],
-  );
+  const value = useMemo(() => ({ user, login, logout }), [user, login, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

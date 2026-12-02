@@ -10,9 +10,10 @@ import {
 import { ApiError } from "@/services/api-error";
 import { queryKeys } from "@/services/query-keys";
 import type { PaymentFilters, RefundInput } from "@/types/payment";
+import { useCurrentUser } from "@/hooks/useAuth";
 
 // TODO: replace with the signed-in user's name (use whatever your booking mutations pass as the actor).
-const ACTOR = "Admin";
+// const ACTOR = "Admin";
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong.");
 
@@ -52,8 +53,9 @@ function useInvalidate() {
 
 export function useMarkPaymentPaid() {
   const invalidate = useInvalidate();
+  const user = useCurrentUser();
   return useMutation({
-    mutationFn: (id: string) => markPaymentPaid(id, ACTOR),
+    mutationFn: (id: string) => markPaymentPaid(id, user.name),
     onSuccess: (p) => {
       invalidate();
       toast.success(`${p.id} marked as paid`);
@@ -64,8 +66,9 @@ export function useMarkPaymentPaid() {
 
 export function useRefundPayment(id: string) {
   const invalidate = useInvalidate();
+  const user = useCurrentUser();
   return useMutation({
-    mutationFn: (input: RefundInput) => refundPayment(id, input, ACTOR),
+    mutationFn: (input: RefundInput) => refundPayment(id, input, user.name),
     onSuccess: (p) => {
       invalidate();
       toast.success(p.status === "refunded" ? `${p.id} fully refunded` : "Partial refund issued");

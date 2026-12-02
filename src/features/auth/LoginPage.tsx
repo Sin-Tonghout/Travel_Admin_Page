@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input/Input";
 import { Select } from "@/components/ui/select/Select";
 import { toast } from "@/components/ui/toast/Toaster";
+import { signIn } from "@/features/staff/services/staffService";
 import { useAuth } from "@/hooks/useAuth";
 import { roleLabels, roles } from "@/lib/permissions";
 import type { Role } from "@/types/auth";
@@ -38,9 +39,12 @@ export function LoginPage() {
   });
 
   const onSubmit = async (values: FormValues) => {
-    await new Promise((resolve) => setTimeout(resolve, 600)); // pretend to call the API
-    login(values.role as Role);
-    toast.success("Signed in");
+    try {
+      login(await signIn(values.email, values.role as Role)); // pretend to call the API
+      toast.success("Signed in");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "We couldn't sign you in.");
+    }
   };
 
   // Already signed in (or just signed in): continue to where the user was headed.
@@ -54,8 +58,9 @@ export function LoginPage() {
       </div>
 
       <Alert variant="info" title="Demo sign-in">
-        Any valid email and a password of 6+ characters works. Pick a role to test what each one can see. Real
-        authentication arrives in Phase 10.
+        A staff email from Staff &amp; roles signs in as that person, with their own role, and suspended accounts are
+        refused. Any other valid email works with a password of 6+ characters: pick a role to test what each one can
+        see. Real authentication arrives in Phase 10.
       </Alert>
 
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
@@ -83,7 +88,7 @@ export function LoginPage() {
           />
         </FormField>
 
-        <FormField id="login-role" label="Demo role">
+        <FormField id="login-role" label="Demo role" hint="Used when the email isn't a staff account.">
           <Controller
             name="role"
             control={control}

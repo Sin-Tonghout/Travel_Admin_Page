@@ -47,4 +47,16 @@ export const queryKeys = {
     summary: ["promotions", "summary"] as const,
     tours: ["promotions", "tours"] as const,
   },
+    reports: {
+    all: ["reports"] as const,
+    sales: (filters: string) => ["reports", "sales", filters] as const,
+    bookings: (filters: string) => ["reports", "bookings", filters] as const,
+    customers: (filters: string) => ["reports", "customers", filters] as const,
+    tours: ["reports", "tours"] as const,
+  },
+    staff: {
+    all: ["staff"] as const,
+    list: (filters: string) => ["staff", "list", filters] as const,
+    detail: (id: string) => ["staff", "detail", id] as const,
+  },
 };
