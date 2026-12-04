@@ -59,4 +59,15 @@ export const queryKeys = {
     list: (filters: string) => ["staff", "list", filters] as const,
     detail: (id: string) => ["staff", "detail", id] as const,
   },
+    notifications: {
+    all: ["notifications"] as const,
+    feed: (role: string) => ["notifications", "feed", role] as const,
+    templates: ["notifications", "templates"] as const,
+  },
+    suppliers: {
+    all: ["suppliers"] as const,
+    list: (filters: string) => ["suppliers", "list", filters] as const,
+    detail: (id: string) => ["suppliers", "detail", id] as const,
+    tours: ["suppliers", "tours"] as const,
+  },
 };

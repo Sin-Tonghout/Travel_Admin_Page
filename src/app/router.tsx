@@ -22,19 +22,7 @@ const lazyRoute = (module: AppModule, load: () => Promise<ComponentType>) => asy
 };
 
 // Modules that have real pages. The rest still show placeholders.
-const builtModules = [
-  "dashboard",
-  "bookings",
-  "tours",
-  "destinations",
-  "customers",
-  "payments",
-  "availability",
-  "reviews",
-  "promotions",
-  "reports",
-  "staff",
-];
+const builtModules = ["dashboard", "bookings", "tours", "destinations", "customers", "payments", "availability", "reviews", "promotions", "reports", "staff", "notifications", "suppliers"];
 
 export const router = createBrowserRouter([
   { path: "/", element: <Navigate to="/admin/dashboard" replace /> },
@@ -250,7 +238,7 @@ export const router = createBrowserRouter([
           async () => (await import("@/features/reports/ReportsPage")).ReportsPage,
         ),
       },
-            {
+      {
         path: "staff",
         lazy: lazyRoute(
           "staff",
@@ -276,6 +264,41 @@ export const router = createBrowserRouter([
         lazy: lazyRoute(
           "staff",
           async () => (await import("@/features/staff/EditStaffPage")).EditStaffPage,
+        ),
+      },
+            {
+        path: "notifications",
+        lazy: lazyRoute(
+          "notifications",
+          async () => (await import("@/features/notifications/NotificationsPage")).NotificationsPage,
+        ),
+      },
+            {
+        path: "suppliers",
+        lazy: lazyRoute(
+          "suppliers",
+          async () => (await import("@/features/suppliers/SuppliersPage")).SuppliersPage,
+        ),
+      },
+      {
+        path: "suppliers/new",
+        lazy: lazyRoute(
+          "suppliers",
+          async () => (await import("@/features/suppliers/NewSupplierPage")).NewSupplierPage,
+        ),
+      },
+      {
+        path: "suppliers/:id",
+        lazy: lazyRoute(
+          "suppliers",
+          async () => (await import("@/features/suppliers/SupplierDetailPage")).SupplierDetailPage,
+        ),
+      },
+      {
+        path: "suppliers/:id/edit",
+        lazy: lazyRoute(
+          "suppliers",
+          async () => (await import("@/features/suppliers/EditSupplierPage")).EditSupplierPage,
         ),
       },
       ...allNavItems

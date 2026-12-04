@@ -1,5 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
+import { NavUnreadBadge } from "@/features/notifications/components/NavUnreadBadge";
+import { useNotifications } from "@/features/notifications/hooks/useNotifications";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { getVisibleNav } from "@/lib/navigation";
 import type { NavItem } from "@/lib/navigation";
@@ -10,14 +12,23 @@ interface SidebarNavProps {
   onNavigate?: () => void;
 }
 
-function NavItemLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: () => void }) {
+interface NavItemLinkProps {
+  item: NavItem;
+  collapsed: boolean;
+  onNavigate?: () => void;
+  /** Number shown on the item, e.g. unread notifications. 0 shows nothing. */
+  badge?: number;
+}
+
+function NavItemLink({ item, collapsed, onNavigate, badge = 0 }: NavItemLinkProps) {
   const Icon = item.icon;
+  const unreadText = badge > 0 ? `, ${badge} unread` : "";
 
   const link = (
     <NavLink
       to={item.path}
       onClick={onNavigate}
-      aria-label={collapsed ? item.label : undefined}
+      aria-label={collapsed ? `${item.label}${unreadText}` : undefined}
       className={({ isActive }) =>
         cn(
           "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-150",
@@ -34,15 +45,19 @@ function NavItemLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed
           {isActive && (
             <span aria-hidden className="absolute inset-y-1.5 left-0 w-1 rounded-full bg-sidebar-accent" />
           )}
-          <Icon className="size-5 shrink-0" />
+          <span className="relative inline-flex shrink-0">
+            <Icon className="size-5" />
+            {collapsed && <NavUnreadBadge count={badge} variant="overlay" />}
+          </span>
           {!collapsed && <span className="truncate">{item.label}</span>}
+          {!collapsed && <NavUnreadBadge count={badge} variant="inline" />}
         </>
       )}
     </NavLink>
   );
 
   return collapsed ? (
-    <Tooltip content={item.label} side="right">
+    <Tooltip content={badge > 0 ? `${item.label} (${badge})` : item.label} side="right">
       {link}
     </Tooltip>
   ) : (
@@ -53,6 +68,7 @@ function NavItemLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed
 export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   const user = useCurrentUser();
   const groups = getVisibleNav(user.role);
+  const { unread } = useNotifications(); // the same number as the bell in the top bar
 
   return (
     <nav aria-label="Main navigation" className="space-y-5">
@@ -68,7 +84,12 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
           <ul className="space-y-0.5">
             {group.items.map((item) => (
               <li key={item.path}>
-                <NavItemLink item={item} collapsed={collapsed} onNavigate={onNavigate} />
+                <NavItemLink
+                  item={item}
+                  collapsed={collapsed}
+                  onNavigate={onNavigate}
+                  badge={item.module === "notifications" ? unread : 0}
+                />
               </li>
             ))}
           </ul>

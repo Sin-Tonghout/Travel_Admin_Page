@@ -192,3 +192,6 @@ export async function removeReply(id: string): Promise<Review> {
   review.reply = undefined;
   return clone(review);
 }
+
+/** Used by the Notifications module (mock only): every review, without the simulated delay. */
+export const snapshotReviews = (): Review[] => structuredClone(reviews());
