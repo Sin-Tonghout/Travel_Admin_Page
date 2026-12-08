@@ -12,6 +12,7 @@ import type {
   CouponListItem,
   CouponSummary,
 } from "@/types/promotion";
+import { emitNotification } from "@/features/notifications/lib/events";
 
 // Mock "database": usage is derived from bookings, so it can never disagree with them.
 // Phase 10 replaces these functions with API calls.
@@ -139,6 +140,12 @@ export async function createCoupon(input: CouponInput): Promise<Coupon> {
     updatedAt: now,
   };
   coupons.push(coupon);
+  emitNotification({
+    kind: "promotion",
+    title: "Coupon created",
+    body: `${coupon.code} · ${coupon.description}`,
+    href: `/admin/promotions/${coupon.id}`,
+  });
   return clone(coupon);
 }
 
@@ -159,6 +166,12 @@ export async function setCouponPaused(id: string, paused: boolean): Promise<Coup
   const coupon = find(id);
   coupon.paused = paused;
   coupon.updatedAt = new Date().toISOString();
+  emitNotification({
+    kind: "promotion",
+    title: paused ? "Coupon paused" : "Coupon resumed",
+    body: coupon.code,
+    href: `/admin/promotions/${coupon.id}`,
+  });
   return clone(coupon);
 }
 
@@ -170,28 +183,5 @@ export async function deleteCoupon(id: string): Promise<void> {
     throw new ApiError(409, `This coupon appears on ${used} ${used === 1 ? "booking" : "bookings"}. Pause it instead of deleting it.`);
   }
   coupons.splice(coupons.indexOf(coupon), 1);
-}
-
-/** Finds a coupon's definition without judging it. Used when editing a booking that already has one. */
-export async function lookupCoupon(code: string): Promise<AppliedCoupon | null> {
-  await delay(150);
-  const coupon = findCoupon(code);
-  return coupon ? toApplied(coupon) : null;
-}
-
-/** Checks a coupon for an order. Throws a readable error when it can't be used. */
-export async function checkCoupon(
-  code: string,
-  ctx: { tourId: string; subtotal: number; bookingId?: string },
-): Promise<AppliedCoupon> {
-  await delay(250);
-  const coupon = findCoupon(code);
-  const usedCount = coupon
-    ? snapshotBookings().filter(
-        (b) => b.couponCode === coupon.code && b.status !== "cancelled" && b.id !== ctx.bookingId,
-      ).length
-    : 0;
-  const blocker = couponBlocker(coupon, { tourId: ctx.tourId, subtotal: ctx.subtotal, today: today(), usedCount });
-  if (blocker) throw new ApiError(422, blocker);
-  return toApplied(coupon!);
+  emitNotification({ kind: "promotion", title: "Coupon deleted", body: coupon.code, href: "/admin/promotions" });
 }

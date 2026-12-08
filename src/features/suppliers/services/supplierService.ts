@@ -10,6 +10,10 @@ import type {
   SupplierStatus,
 } from "@/types/supplier";
 
+import { emitNotification } from "@/features/notifications/lib/events";
+import { categoryLabels } from "@/features/suppliers/lib/categories";
+
+
 // Mock "database": mutates the shared `suppliers` array in place. Phase 10 replaces these functions with API calls.
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
 const clone = <T>(value: T): T => structuredClone(value);
@@ -86,8 +90,29 @@ export async function createSupplier(input: SupplierInput): Promise<Supplier> {
   const now = new Date().toISOString();
   const supplier: Supplier = { ...tidy(input), id: `sp${nextNumber}`, createdAt: now, updatedAt: now };
   suppliers.push(supplier);
+  emitNotification({
+    kind: "supplier",
+    title: "Supplier added",
+    body: `${supplier.name} (${categoryLabels[supplier.category]})`,
+    href: `/admin/suppliers/${supplier.id}`,
+  });
   return clone(supplier);
 }
+
+export async function setSupplierStatus(id: string, status: SupplierStatus): Promise<Supplier> {
+  await delay();
+  const supplier = find(id);
+  supplier.status = status;
+  supplier.updatedAt = new Date().toISOString();
+  emitNotification({
+    kind: "supplier",
+    title: status === "active" ? "Supplier reactivated" : "Supplier deactivated",
+    body: supplier.name,
+    href: `/admin/suppliers/${supplier.id}`,
+  });
+  return clone(supplier);
+}
+
 
 export async function updateSupplier(id: string, input: SupplierInput): Promise<Supplier> {
   await delay();
@@ -96,15 +121,6 @@ export async function updateSupplier(id: string, input: SupplierInput): Promise<
   Object.assign(existing, tidy(input), { updatedAt: new Date().toISOString() });
   return clone(existing);
 }
-
-export async function setSupplierStatus(id: string, status: SupplierStatus): Promise<Supplier> {
-  await delay();
-  const supplier = find(id);
-  supplier.status = status;
-  supplier.updatedAt = new Date().toISOString();
-  return clone(supplier);
-}
-
 export async function deleteSupplier(id: string): Promise<void> {
   await delay();
   const supplier = find(id);
@@ -116,4 +132,5 @@ export async function deleteSupplier(id: string): Promise<void> {
     );
   }
   suppliers.splice(suppliers.indexOf(supplier), 1);
+  emitNotification({ kind: "supplier", title: "Supplier deleted", body: supplier.name, href: "/admin/suppliers" });
 }

@@ -1,8 +1,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { useEmittedNotifications } from "@/features/notifications/lib/events";
+import { kindMeta } from "@/features/notifications/lib/meta";
 import { markRead, prefsStore, readStore } from "@/features/notifications/lib/stores";
 import { listNotifications } from "@/features/notifications/services/notificationService";
 import { useCurrentUser } from "@/hooks/useAuth";
+import { canAccess } from "@/lib/permissions";
 import { queryKeys } from "@/services/query-keys";
 import type { Channel, FeedItem, NotificationKind } from "@/types/notification";
 
@@ -11,6 +14,7 @@ export function useNotifications() {
   const user = useCurrentUser();
   const readIds = readStore.useValue(user.id);
   const prefs = prefsStore.useValue(user.id);
+  const emitted = useEmittedNotifications(); // announced by other modules, so it appears instantly
 
   const query = useQuery({
     queryKey: queryKeys.notifications.feed(user.role),
@@ -21,8 +25,12 @@ export function useNotifications() {
 
   const items = useMemo<FeedItem[]>(() => {
     const read = new Set(readIds);
-    return (query.data ?? []).filter((n) => prefs[n.kind].inApp).map((n) => ({ ...n, read: read.has(n.id) }));
-  }, [query.data, readIds, prefs]);
+    const mine = emitted.filter((n) => canAccess(user.role, kindMeta[n.kind].module));
+    return [...mine, ...(query.data ?? [])]
+      .filter((n) => prefs[n.kind].inApp)
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .map((n) => ({ ...n, read: read.has(n.id) }));
+  }, [emitted, query.data, readIds, prefs, user.role]);
 
   return {
     items,

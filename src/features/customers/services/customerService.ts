@@ -2,6 +2,7 @@ import { snapshotBookings } from "@/features/bookings/services/bookingService";
 import { ApiError } from "@/services/api-error";
 import type { BookingRecord } from "@/types/booking";
 import type { CustomerFilters, CustomerListItem, CustomerStatus } from "@/types/customer";
+import { emitNotification } from "@/features/notifications/lib/events";
 
 // Mock "database". Customers are derived from bookings; only the profile extras live here.
 // Phase 10 replaces these functions with API calls.
@@ -92,7 +93,14 @@ export async function getCustomerBookings(id: string): Promise<BookingRecord[]> 
 
 export async function setCustomerStatus(id: string, status: CustomerStatus): Promise<CustomerListItem> {
   await delay();
-  saveProfile(find(id), { status });
+  const customer = find(id);
+  saveProfile(customer, { status });
+  emitNotification({
+    kind: "customer",
+    title: status === "blocked" ? "Customer blocked" : "Customer unblocked",
+    body: customer.name,
+    href: `/admin/customers/${customer.id}`,
+  });
   return find(id);
 }
 

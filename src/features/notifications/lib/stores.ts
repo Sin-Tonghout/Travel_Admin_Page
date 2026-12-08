@@ -1,13 +1,28 @@
 import { createUserStore } from "@/features/notifications/lib/userStore";
 import type { NotificationKind, NotificationPrefs } from "@/types/notification";
 
-export const kinds: NotificationKind[] = ["booking", "payment", "review", "promotion"];
+export const kinds: NotificationKind[] = [
+  "booking",
+  "payment",
+  "review",
+  "promotion",
+  "supplier",
+  "tour",
+  "customer",
+  "staff",
+  "availability",
+];
 
 export const defaultPrefs = (): NotificationPrefs => ({
   booking: { inApp: true, email: true },
   payment: { inApp: true, email: true },
   review: { inApp: true, email: false },
   promotion: { inApp: true, email: false },
+  supplier: { inApp: true, email: false },
+  tour: { inApp: true, email: false },
+  customer: { inApp: true, email: false },
+  staff: { inApp: true, email: false },
+  availability: { inApp: true, email: false },
 });
 
 function parsePrefs(raw: unknown): NotificationPrefs | null {

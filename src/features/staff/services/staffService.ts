@@ -3,6 +3,8 @@ import { roleLabels } from "@/lib/permissions";
 import { ApiError } from "@/services/api-error";
 import type { Role, User } from "@/types/auth";
 import type { StaffFilters, StaffInput, StaffMember, StaffStatus } from "@/types/staff";
+import { emitNotification } from "@/features/notifications/lib/events";
+
 
 // Mock "database": mutates the shared `staff` array in place.
 // These rules stand in for what a real backend must enforce. Phase 10 replaces these functions with API calls.
@@ -72,6 +74,12 @@ export async function createStaff(input: StaffInput, actor: User): Promise<Staff
     lastSignInAt: null,
   };
   staff.push(member);
+  emitNotification({
+    kind: "staff",
+    title: "Staff member added",
+    body: `${member.name} · ${roleLabels[member.role]}`,
+    href: `/admin/staff/${member.id}/edit`,
+  });
   return clone(member);
 }
 
@@ -87,6 +95,7 @@ export async function updateStaff(
   const name = input.name.trim();
   if (name.length < 2) throw new ApiError(422, "Enter a name (at least 2 characters).");
 
+  const previousRole = member.role;
   if (input.role !== member.role) {
     if (member.id === actor.id) throw new ApiError(403, "You can't change your own role.");
     if (input.role === "super_admin" && actor.role !== "super_admin") {
@@ -97,6 +106,14 @@ export async function updateStaff(
 
   member.name = name;
   member.role = input.role;
+  if (previousRole !== member.role) {
+    emitNotification({
+      kind: "staff",
+      title: "Role changed",
+      body: `${member.name}: ${roleLabels[previousRole]} → ${roleLabels[member.role]}`,
+      href: `/admin/staff/${member.id}/edit`,
+    });
+  }
   return clone(member);
 }
 
@@ -109,6 +126,12 @@ export async function setStaffStatus(id: string, status: StaffStatus, actor: Use
     assertNotLastSuperAdmin(member);
   }
   member.status = status;
+  emitNotification({
+    kind: "staff",
+    title: status === "suspended" ? "Staff member suspended" : "Staff member reactivated",
+    body: member.name,
+    href: `/admin/staff/${member.id}/edit`,
+  });
   return clone(member);
 }
 
@@ -119,6 +142,7 @@ export async function deleteStaff(id: string, actor: User): Promise<void> {
   if (member.id === actor.id) throw new ApiError(403, "You can't delete your own account.");
   assertNotLastSuperAdmin(member);
   staff.splice(staff.indexOf(member), 1);
+  emitNotification({ kind: "staff", title: "Staff member removed", body: member.name, href: "/admin/staff" });
 }
 
 /**

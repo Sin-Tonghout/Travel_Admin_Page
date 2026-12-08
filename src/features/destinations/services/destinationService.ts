@@ -2,6 +2,7 @@ import { destinations, syncDestinationNames } from "@/mocks/destinations";
 import { tours } from "@/mocks/tours";
 import { ApiError } from "@/services/api-error";
 import type { Destination, DestinationFilters, DestinationInput, DestinationListItem } from "@/types/destination";
+import { emitNotification } from "@/features/notifications/lib/events";
 
 // Mock "database": mutates the shared arrays in place. Phase 10 replaces these functions with API calls.
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -73,6 +74,12 @@ export async function createDestination(input: DestinationInput): Promise<Destin
   };
   destinations.push(destination);
   syncDestinationNames();
+  emitNotification({
+    kind: "tour",
+    title: "Destination created",
+    body: destination.name,
+    href: `/admin/destinations/${destination.id}`,
+  });
   return clone(destination);
 }
 
@@ -99,16 +106,6 @@ export async function updateDestination(id: string, input: DestinationInput): Pr
   return clone(existing);
 }
 
-export async function setDestinationPublished(id: string, published: boolean): Promise<Destination> {
-  await delay();
-  const destination = find(id);
-  if (published) assertPublishable(destination);
-  destination.published = published;
-  if (!published) destination.featured = false;
-  destination.updatedAt = new Date().toISOString();
-  return clone(destination);
-}
-
 export async function setDestinationFeatured(id: string, featured: boolean): Promise<Destination> {
   await delay();
   const destination = find(id);
@@ -117,6 +114,22 @@ export async function setDestinationFeatured(id: string, featured: boolean): Pro
   }
   destination.featured = featured;
   destination.updatedAt = new Date().toISOString();
+  return clone(destination);
+}
+
+export async function setDestinationPublished(id: string, published: boolean): Promise<Destination> {
+  await delay();
+  const destination = find(id);
+  if (published) assertPublishable(destination);
+  destination.published = published;
+  if (!published) destination.featured = false;
+  destination.updatedAt = new Date().toISOString();
+  emitNotification({
+    kind: "tour",
+    title: published ? "Destination published" : "Destination unpublished",
+    body: destination.name,
+    href: `/admin/destinations/${destination.id}`,
+  });
   return clone(destination);
 }
 
@@ -129,4 +142,5 @@ export async function deleteDestination(id: string): Promise<void> {
   }
   destinations.splice(destinations.indexOf(destination), 1);
   syncDestinationNames();
+  emitNotification({ kind: "tour", title: "Destination deleted", body: destination.name, href: "/admin/destinations" });
 }

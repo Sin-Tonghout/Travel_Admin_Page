@@ -6,6 +6,7 @@ import { ApiError } from "@/services/api-error";
 import type { AvailabilityTour, DayAvailability, DayAvailabilityInput } from "@/types/availability";
 import type { BookingRecord } from "@/types/booking";
 import type { Tour } from "@/types/tour";
+import { emitNotification } from "@/features/notifications/lib/events";
 
 // Mock "database". Phase 10 replaces these functions with API calls.
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -67,6 +68,9 @@ export async function getMonthAvailability(tourId: string, month: string): Promi
   });
 }
 
+const dayHref = (tourId: string, date: string) =>
+  `/admin/availability?tour=${tourId}&month=${date.slice(0, 7)}&date=${date}`;
+
 export async function setDayAvailability(
   tourId: string,
   date: string,
@@ -93,6 +97,7 @@ export async function setDayAvailability(
   }
 
   const note = input.note.trim();
+  const wasBlocked = day.blocked;
   if (!input.blocked && input.capacity === tour.capacity && !note) {
     clearOverride(tourId, date); // back to the defaults, nothing worth storing
   } else {
@@ -100,6 +105,22 @@ export async function setDayAvailability(
       blocked: input.blocked,
       capacity: input.capacity === tour.capacity ? undefined : input.capacity,
       note,
+    });
+  }
+
+  if (input.blocked && !wasBlocked) {
+    emitNotification({
+      kind: "availability",
+      title: "Date blocked",
+      body: `${tour.name} on ${date}${note ? ` · ${note}` : ""}`,
+      href: dayHref(tourId, date),
+    });
+  } else if (!input.blocked && wasBlocked) {
+    emitNotification({
+      kind: "availability",
+      title: "Date reopened",
+      body: `${tour.name} on ${date}`,
+      href: dayHref(tourId, date),
     });
   }
   return buildDay(tour, date, bookingsFor(tourId, date));
@@ -110,6 +131,15 @@ export async function clearDayAvailability(tourId: string, date: string): Promis
   const tour = tourOrThrow(tourId);
   assertDate(date);
   if (date < today()) throw new ApiError(422, "Past dates can't be edited.");
+  const wasBlocked = getOverride(tourId, date)?.blocked ?? false;
   clearOverride(tourId, date);
+  if (wasBlocked) {
+    emitNotification({
+      kind: "availability",
+      title: "Date reopened",
+      body: `${tour.name} on ${date}`,
+      href: dayHref(tourId, date),
+    });
+  }
   return buildDay(tour, date, bookingsFor(tourId, date));
 }

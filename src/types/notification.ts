@@ -1,4 +1,13 @@
-export type NotificationKind = "booking" | "payment" | "review" | "promotion";
+export type NotificationKind =
+  | "booking"
+  | "payment"
+  | "review"
+  | "promotion"
+  | "supplier"
+  | "tour"
+  | "customer"
+  | "staff"
+  | "availability";
 
 export interface AppNotification {
   /** Stable, so read state survives reloads, e.g. "booking-created:BK-1011". */
