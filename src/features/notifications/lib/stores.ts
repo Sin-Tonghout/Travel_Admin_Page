@@ -23,8 +23,8 @@ export const defaultPrefs = (): NotificationPrefs => ({
   customer: { inApp: true, email: false },
   staff: { inApp: true, email: false },
   availability: { inApp: true, email: false },
+  content: { inApp: true, email: false },
 });
-
 function parsePrefs(raw: unknown): NotificationPrefs | null {
   if (!raw || typeof raw !== "object") return null;
   const prefs = defaultPrefs();

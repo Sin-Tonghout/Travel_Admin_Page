@@ -22,7 +22,23 @@ const lazyRoute = (module: AppModule, load: () => Promise<ComponentType>) => asy
 };
 
 // Modules that have real pages. The rest still show placeholders.
-const builtModules = ["dashboard", "bookings", "tours", "destinations", "customers", "payments", "availability", "reviews", "promotions", "reports", "staff", "notifications", "suppliers"];
+const builtModules = [
+  "dashboard",
+  "bookings",
+  "tours",
+  "destinations",
+  "customers",
+  "payments",
+  "availability",
+  "reviews",
+  "promotions",
+  "reports",
+  "staff",
+  "notifications",
+  "suppliers",
+  "content",
+  "audit",
+];
 
 export const router = createBrowserRouter([
   { path: "/", element: <Navigate to="/admin/dashboard" replace /> },
@@ -266,14 +282,16 @@ export const router = createBrowserRouter([
           async () => (await import("@/features/staff/EditStaffPage")).EditStaffPage,
         ),
       },
-            {
+      {
         path: "notifications",
         lazy: lazyRoute(
           "notifications",
-          async () => (await import("@/features/notifications/NotificationsPage")).NotificationsPage,
+          async () =>
+            (await import("@/features/notifications/NotificationsPage"))
+              .NotificationsPage,
         ),
       },
-            {
+      {
         path: "suppliers",
         lazy: lazyRoute(
           "suppliers",
@@ -284,21 +302,53 @@ export const router = createBrowserRouter([
         path: "suppliers/new",
         lazy: lazyRoute(
           "suppliers",
-          async () => (await import("@/features/suppliers/NewSupplierPage")).NewSupplierPage,
+          async () =>
+            (await import("@/features/suppliers/NewSupplierPage")).NewSupplierPage,
         ),
       },
       {
         path: "suppliers/:id",
         lazy: lazyRoute(
           "suppliers",
-          async () => (await import("@/features/suppliers/SupplierDetailPage")).SupplierDetailPage,
+          async () =>
+            (await import("@/features/suppliers/SupplierDetailPage")).SupplierDetailPage,
         ),
       },
       {
         path: "suppliers/:id/edit",
         lazy: lazyRoute(
           "suppliers",
-          async () => (await import("@/features/suppliers/EditSupplierPage")).EditSupplierPage,
+          async () =>
+            (await import("@/features/suppliers/EditSupplierPage")).EditSupplierPage,
+        ),
+      },
+      {
+        path: "content",
+        lazy: lazyRoute(
+          "content",
+          async () => (await import("@/features/content/ContentPage")).ContentPage,
+        ),
+      },
+      {
+        path: "content/new",
+        lazy: lazyRoute(
+          "content",
+          async () =>
+            (await import("@/features/content/EntryCreatePage")).EntryCreatePage,
+        ),
+      },
+      {
+        path: "content/:id",
+        lazy: lazyRoute(
+          "content",
+          async () => (await import("@/features/content/EntryEditPage")).EntryEditPage,
+        ),
+      },
+            {
+        path: "audit-logs",
+        lazy: lazyRoute(
+          "audit",
+          async () => (await import("@/features/audit/AuditLogPage")).AuditLogPage,
         ),
       },
       ...allNavItems

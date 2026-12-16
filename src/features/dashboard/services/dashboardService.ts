@@ -1,6 +1,6 @@
 import { eachDayOfInterval, format, getDay, getDayOfYear, startOfWeek, subDays } from "date-fns";
 import { bookings } from "@/mocks/bookings";
-import { recentActivity } from "@/mocks/activity";
+import { recentActivityEntries } from "@/features/audit/lib/activity";
 import { recentCustomers } from "@/mocks/customers";
 import { previousWindow } from "@/features/dashboard/lib/date-range";
 import type { DateWindow, ResolvedRange } from "@/features/dashboard/lib/date-range";
@@ -181,6 +181,6 @@ export async function fetchDashboard(range: ResolvedRange, options: DashboardOpt
     }),
     recentBookings: [...bookings].sort((a, b) => b.id.localeCompare(a.id)).slice(0, 6),
     recentCustomers,
-    recentActivity,
+    recentActivity: recentActivityEntries(6),
   };
 }

@@ -63,3 +63,28 @@ export interface Faq {
   order: number; // position inside its group
   published: boolean;
 }
+export interface BannerListItem extends Banner {
+  state: BannerState;
+}
+
+export interface BannerInput {
+  title: string;
+  imageUrl: string;
+  linkUrl: string;
+  startDate: string | null;
+  endDate: string | null;
+  paused: boolean;
+}
+
+export interface BannerFilters {
+  state: BannerState | "all";
+}
+
+export interface FaqInput {
+  groupId: string;
+  question: string;
+  answer: string;
+  published: boolean;
+}
+
+export type MoveDirection = "up" | "down";

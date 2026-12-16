@@ -7,7 +7,8 @@ export type NotificationKind =
   | "tour"
   | "customer"
   | "staff"
-  | "availability";
+  | "availability"
+  | "content";
 
 export interface AppNotification {
   /** Stable, so read state survives reloads, e.g. "booking-created:BK-1011". */

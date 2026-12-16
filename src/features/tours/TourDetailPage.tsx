@@ -6,7 +6,7 @@ import { CollapsibleSection } from "@/components/shared/CollapsibleSection";
 import { FieldGrid, ReadOnlyField, SubHeading } from "@/components/shared/ReadOnlyField";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card/Card";
+import { Card, CardContent } from "@/components/ui/card/Card";
 import { ImageGallery } from "@/components/ui/image-gallery/ImageGallery";
 import { Skeleton } from "@/components/ui/skeleton/Skeleton";
 import { calculatePrice } from "@/features/bookings/lib/pricing";
@@ -18,7 +18,6 @@ import { categoryLabel } from "@/features/tours/lib/constants";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { formatCurrency } from "@/lib/formatters";
 import type { TourListItem } from "@/types/tour";
-
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function DetailSkeleton() {

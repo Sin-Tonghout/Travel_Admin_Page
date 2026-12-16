@@ -70,4 +70,16 @@ export const queryKeys = {
     detail: (id: string) => ["suppliers", "detail", id] as const,
     tours: ["suppliers", "tours"] as const,
   },
+    content: {
+    all: ["content"] as const,
+    entries: (filters: string) => ["content", "entries", filters] as const,
+    entry: (id: string) => ["content", "entry", id] as const,
+  },
+      banners: (filters: string) => ["content", "banners", filters] as const,
+    faqs: ["content", "faqs"] as const,
+    audit: {
+    all: ["audit"] as const,
+    list: (filters: string) => ["audit", "list", filters] as const,
+    actors: ["audit", "actors"] as const,
+  },  
 };

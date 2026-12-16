@@ -1,4 +1,15 @@
-import { CalendarCheck, CalendarDays, CreditCard, Handshake, Luggage, ShieldCheck, Star, Tag, Users } from "lucide-react";
+import {
+  CalendarCheck,
+  CalendarDays,
+  CreditCard,
+  FileText,
+  Handshake,
+  Luggage,
+  ShieldCheck,
+  Star,
+  Tag,
+  Users,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { AppModule } from "@/lib/permissions";
 import type { NotificationKind } from "@/types/notification";
@@ -46,5 +57,11 @@ export const kindMeta: Record<
     description: "Dates blocked or reopened",
     icon: CalendarDays,
     module: "availability",
+  },
+  content: {
+    label: "Content",
+    description: "Posts, pages and banners created, published or deleted",
+    icon: FileText,
+    module: "content",
   },
 };

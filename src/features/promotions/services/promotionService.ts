@@ -126,6 +126,38 @@ export async function getCoupon(id: string): Promise<CouponDetail> {
   return { ...withStats(coupon), usage };
 }
 
+/** Loads a coupon a booking already uses, so the booking form can show it. Returns null if it no longer exists. */
+export async function lookupCoupon(code: string): Promise<AppliedCoupon | null> {
+  await delay(150);
+  const coupon = findCoupon(code);
+  return coupon ? toApplied(coupon) : null;
+}
+
+/** Checks a typed coupon against the order. Throws an ApiError with a readable reason when it doesn't fit. */
+export async function checkCoupon(
+  code: string,
+  order: { tourId: string; subtotal: number; bookingId?: string },
+): Promise<AppliedCoupon> {
+  await delay(250);
+  const coupon = findCoupon(code);
+
+  const others = snapshotBookings().filter(
+    (b) => b.couponCode === coupon?.code && b.status !== "cancelled" && b.id !== order.bookingId,
+  );
+  // A booking that already used this coupon keeps it when edited, even if it has since expired or been paused.
+  const holdsIt = snapshotBookings().some((b) => b.id === order.bookingId && b.couponCode === coupon?.code);
+
+  const reason = couponBlocker(coupon, {
+    tourId: order.tourId,
+    subtotal: order.subtotal,
+    today: today(),
+    usedCount: others.length,
+    honorExisting: holdsIt,
+  });
+  if (reason || !coupon) throw new ApiError(422, reason ?? "That coupon code doesn't exist.");
+  return toApplied(coupon);
+}
+
 export async function createCoupon(input: CouponInput): Promise<Coupon> {
   await delay();
   const code = validate(input, 0);

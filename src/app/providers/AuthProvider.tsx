@@ -1,4 +1,5 @@
-import { createContext, useCallback, useMemo, useState } from "react";
+import { createContext, useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { setAuditActor } from "@/features/audit/lib/auditStore";
 import type { ReactNode } from "react";
 import type { Role, User } from "@/types/auth";
 
@@ -49,6 +50,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Signed out until someone logs in. The user is remembered across reloads.
   const [user, setUser] = useState<User | null>(() => readStoredUser());
 
+  // Tell the audit log who is acting. A layout effect runs before any page starts loading data.
+  useLayoutEffect(() => {
+    setAuditActor(user ? { name: user.name, role: user.role } : null);
+  }, [user]);
   const login = useCallback((next: Role | User) => {
     const signedIn = typeof next === "string" ? demoUsers[next] : next;
     try {
