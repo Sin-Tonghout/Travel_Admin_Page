@@ -73,3 +73,6 @@ export default defineConfig([
 ])
 
 ```
+
+How to run:
+npm run dev
