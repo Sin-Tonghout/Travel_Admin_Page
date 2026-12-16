@@ -12,7 +12,7 @@ import type {
 
 import { emitNotification } from "@/features/notifications/lib/events";
 import { categoryLabels } from "@/features/suppliers/lib/categories";
-
+import { recordAudit } from "@/features/audit/lib/auditStore";
 
 // Mock "database": mutates the shared `suppliers` array in place. Phase 10 replaces these functions with API calls.
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -96,6 +96,13 @@ export async function createSupplier(input: SupplierInput): Promise<Supplier> {
     body: `${supplier.name} (${categoryLabels[supplier.category]})`,
     href: `/admin/suppliers/${supplier.id}`,
   });
+  recordAudit({
+    module: "suppliers",
+    action: "added supplier",
+    target: supplier.name,
+    detail: categoryLabels[supplier.category],
+    href: `/admin/suppliers/${supplier.id}`,
+  });
   return clone(supplier);
 }
 
@@ -110,6 +117,12 @@ export async function setSupplierStatus(id: string, status: SupplierStatus): Pro
     body: supplier.name,
     href: `/admin/suppliers/${supplier.id}`,
   });
+  recordAudit({
+    module: "suppliers",
+    action: status === "active" ? "reactivated supplier" : "deactivated supplier",
+    target: supplier.name,
+    href: `/admin/suppliers/${supplier.id}`,
+  });
   return clone(supplier);
 }
 
@@ -119,6 +132,12 @@ export async function updateSupplier(id: string, input: SupplierInput): Promise<
   const existing = find(id);
   validate(input, id);
   Object.assign(existing, tidy(input), { updatedAt: new Date().toISOString() });
+  recordAudit({
+    module: "suppliers",
+    action: "updated supplier",
+    target: existing.name,
+    href: `/admin/suppliers/${existing.id}`,
+  });
   return clone(existing);
 }
 export async function deleteSupplier(id: string): Promise<void> {
@@ -133,4 +152,5 @@ export async function deleteSupplier(id: string): Promise<void> {
   }
   suppliers.splice(suppliers.indexOf(supplier), 1);
   emitNotification({ kind: "supplier", title: "Supplier deleted", body: supplier.name, href: "/admin/suppliers" });
+  recordAudit({ module: "suppliers", action: "deleted supplier", target: supplier.name, href: "/admin/suppliers" });
 }

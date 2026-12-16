@@ -13,6 +13,7 @@ import type {
   CouponSummary,
 } from "@/types/promotion";
 import { emitNotification } from "@/features/notifications/lib/events";
+import { recordAudit } from "@/features/audit/lib/auditStore";
 
 // Mock "database": usage is derived from bookings, so it can never disagree with them.
 // Phase 10 replaces these functions with API calls.
@@ -178,6 +179,13 @@ export async function createCoupon(input: CouponInput): Promise<Coupon> {
     body: `${coupon.code} · ${coupon.description}`,
     href: `/admin/promotions/${coupon.id}`,
   });
+  recordAudit({
+    module: "promotions",
+    action: "created coupon",
+    target: coupon.code,
+    detail: coupon.description,
+    href: `/admin/promotions/${coupon.id}`,
+  });
   return clone(coupon);
 }
 
@@ -189,6 +197,12 @@ export async function updateCoupon(id: string, input: CouponInput): Promise<Coup
     code,
     description: input.description.trim(),
     updatedAt: new Date().toISOString(),
+  });
+  recordAudit({
+    module: "promotions",
+    action: "updated coupon",
+    target: existing.code,
+    href: `/admin/promotions/${existing.id}`,
   });
   return clone(existing);
 }
@@ -204,6 +218,12 @@ export async function setCouponPaused(id: string, paused: boolean): Promise<Coup
     body: coupon.code,
     href: `/admin/promotions/${coupon.id}`,
   });
+  recordAudit({
+    module: "promotions",
+    action: paused ? "paused coupon" : "resumed coupon",
+    target: coupon.code,
+    href: `/admin/promotions/${coupon.id}`,
+  });
   return clone(coupon);
 }
 
@@ -216,4 +236,5 @@ export async function deleteCoupon(id: string): Promise<void> {
   }
   coupons.splice(coupons.indexOf(coupon), 1);
   emitNotification({ kind: "promotion", title: "Coupon deleted", body: coupon.code, href: "/admin/promotions" });
+  recordAudit({ module: "promotions", action: "deleted coupon", target: coupon.code, href: "/admin/promotions" });
 }

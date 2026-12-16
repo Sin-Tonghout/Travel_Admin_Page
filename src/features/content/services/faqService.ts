@@ -3,6 +3,8 @@ import { canDeleteContent, canPublishContent } from "@/features/content/lib/rule
 import type { Actor } from "@/features/content/services/contentService";
 import { ApiError } from "@/services/api-error";
 import type { Faq, FaqGroup, FaqInput, MoveDirection } from "@/types/content";
+import { auditFaq } from "@/features/content/lib/announce";
+
 
 // Mock "database": mutates the shared arrays in place. Phase 10 replaces these functions with API calls.
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -88,6 +90,7 @@ export async function createGroup(name: string, actor: Actor): Promise<FaqGroup>
   const nextNumber = Math.max(0, ...faqGroups.map((g) => Number(g.id.replace("g", "")) || 0)) + 1;
   const group: FaqGroup = { id: `g${nextNumber}`, name: clean, order: faqGroups.length + 1 };
   faqGroups.push(group);
+  auditFaq("added FAQ group", group.name, actor);
   return clone(group);
 }
 
@@ -95,7 +98,9 @@ export async function renameGroup(id: string, name: string, actor: Actor): Promi
   await delay();
   assertOrganizer(actor);
   const group = findGroup(id);
+  const before = group.name;
   group.name = validateGroupName(name, id);
+  auditFaq("renamed FAQ group", group.name, actor, `Was "${before}"`);
   return clone(group);
 }
 
@@ -124,7 +129,9 @@ export async function deleteGroup(id: string, actor: Actor): Promise<void> {
   }
   faqGroups.splice(faqGroups.indexOf(group), 1);
   renumberGroups();
+  auditFaq("deleted FAQ group", group.name, actor);
 }
+
 
 export async function createFaq(input: FaqInput, actor: Actor): Promise<Faq> {
   await delay();
@@ -140,6 +147,7 @@ export async function createFaq(input: FaqInput, actor: Actor): Promise<Faq> {
     published: input.published,
   };
   faqs.push(faq);
+  auditFaq(input.published ? "added and published FAQ question" : "added FAQ question", faq.question, actor);
   return clone(faq);
 }
 
@@ -148,6 +156,7 @@ export async function updateFaq(id: string, input: FaqInput, actor: Actor): Prom
   const existing = findFaq(id);
   validateFaq(input, id);
   assertCanChange(actor, existing, input.published);
+  const wasPublished = existing.published;
   const oldGroupId = existing.groupId;
   if (input.groupId !== oldGroupId) {
     existing.order = inGroup(input.groupId).length + 1; // goes to the end of the new group
@@ -157,6 +166,13 @@ export async function updateFaq(id: string, input: FaqInput, actor: Actor): Prom
   existing.question = input.question.trim();
   existing.answer = input.answer.trim();
   existing.published = input.published;
+  const action =
+    !wasPublished && input.published
+      ? "published FAQ question"
+      : wasPublished && !input.published
+        ? "unpublished FAQ question"
+        : "edited FAQ question";
+  auditFaq(action, existing.question, actor);
   return clone(existing);
 }
 
@@ -165,6 +181,7 @@ export async function setFaqPublished(id: string, published: boolean, actor: Act
   const existing = findFaq(id);
   assertCanChange(actor, existing, published);
   existing.published = published;
+  auditFaq(published ? "published FAQ question" : "unpublished FAQ question", existing.question, actor);
   return clone(existing);
 }
 
@@ -185,4 +202,5 @@ export async function deleteFaq(id: string, actor: Actor): Promise<void> {
   if (!canDeleteContent(actor.role)) throw new ApiError(403, "Only an Admin can delete questions.");
   faqs.splice(faqs.indexOf(existing), 1);
   renumberFaqs(existing.groupId);
+  auditFaq("deleted FAQ question", existing.question, actor);
 }

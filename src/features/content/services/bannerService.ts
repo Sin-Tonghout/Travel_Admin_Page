@@ -4,6 +4,7 @@ import { canDeleteContent, canPublishContent } from "@/features/content/lib/rule
 import type { Actor } from "@/features/content/services/contentService";
 import { ApiError } from "@/services/api-error";
 import type { Banner, BannerFilters, BannerInput, BannerListItem } from "@/types/content";
+import { announceBanner } from "@/features/content/lib/announce";
 
 // Mock "database": mutates the shared `banners` array in place. Phase 10 replaces these functions with API calls.
 const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,6 +69,7 @@ export async function createBanner(input: BannerInput, actor: Actor): Promise<Ba
   const now = new Date().toISOString();
   const banner: Banner = { ...clean, id: `b${nextNumber}`, createdAt: now, updatedAt: now };
   banners.push(banner);
+  announceBanner(banner, "created", actor);
   return clone(banner);
 }
 
@@ -77,7 +79,10 @@ export async function updateBanner(id: string, input: BannerInput, actor: Actor)
   const clean = tidy(input);
   validate(clean);
   assertCanChange(actor, existing, clean.paused);
+  const wasLive = !existing.paused;
   Object.assign(existing, clean, { updatedAt: new Date().toISOString() });
+  const verb = wasLive && clean.paused ? "paused" : !wasLive && !clean.paused ? "resumed" : "updated";
+  announceBanner(existing, verb, actor, { notify: verb !== "updated" });
   return clone(existing);
 }
 
@@ -87,6 +92,7 @@ export async function setBannerPaused(id: string, paused: boolean, actor: Actor)
   assertCanChange(actor, existing, paused);
   existing.paused = paused;
   existing.updatedAt = new Date().toISOString();
+  announceBanner(existing, paused ? "paused" : "resumed", actor);
   return clone(existing);
 }
 
@@ -95,4 +101,5 @@ export async function deleteBanner(id: string, actor: Actor): Promise<void> {
   const existing = find(id);
   if (!canDeleteContent(actor.role)) throw new ApiError(403, "Only an Admin can delete banners.");
   banners.splice(banners.indexOf(existing), 1);
+  announceBanner(existing, "deleted", actor);
 }
